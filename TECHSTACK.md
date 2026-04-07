@@ -24,10 +24,13 @@ Ruby gives us a specification that is simultaneously:
 | Requirement | Value | Why |
 |-------------|-------|-----|
 | Ruby | 2.6+ | System Ruby on macOS. No version manager needed |
-| Bundler | any | Gemfile management only |
-| RSpec | 3.x | Testing framework. The only external dependency |
+| Bundler | any | Gemfile management |
+| Sinatra | 3.x | Lightweight web layer for humans and agents |
+| Puma | 5.x | Production web server |
+| RSpec | 3.x | 180 tests |
+| rack-cors | 1.x | CORS for agent API access |
 
-**Zero runtime dependencies.** The DSL is pure Ruby metaprogramming. No gems beyond RSpec for testing.
+**Zero runtime dependencies for the DSL itself.** Sinatra + Puma are only needed for the web interface. The CLI tools and Ruby API work with pure Ruby.
 
 ## How the DSL Works
 
@@ -43,11 +46,11 @@ deploys_to :vercel, adapter: :static
 # Base stores it as: @_metadata[:deploys_to] = [:vercel, {adapter: :static}]
 ```
 
-This means you can add any keyword to any definition without modifying the class. The DSL is open by design.
+The DSL is open by design — any keyword works without modifying the class.
 
 ### Layer 2: Typed Subclasses
 
-Each DSL type (Component, Service, Mode, etc.) adds domain-specific methods on top of Base:
+Each DSL type adds domain-specific methods on top of Base:
 
 | Class | Domain Methods |
 |-------|---------------|
@@ -74,16 +77,11 @@ end
 
 ### Layer 4: Registry (Singleton)
 
-All definitions auto-register into a global `Registry` with 9 typed collections:
-
-```
-systems, components, services, stores, modes, themes, motions, layouts, concerns
-```
-
-The registry provides:
-- `find(name)` — O(n) lookup by symbol name
+All definitions auto-register into a global `Registry` with 9 typed collections. The registry provides:
+- `find(name)` — lookup by symbol name
 - `find_by_keyword(keyword)` — case-insensitive search across all `searchable_text`
 - `all_flat` — merge all 9 collections into one hash
+- `stats` — counts by type
 - `clear!` — reset for test isolation
 
 ### Layer 5: Engines
@@ -100,62 +98,20 @@ Notes:          +3 points
 Generic:        +1 point
 ```
 
-**AnswerEngine** — pattern-matches questions into 8 types, then traces the relevant definitions to build human-readable answers:
-```
-"what happens when..." → trace behavior chains
-"why can't I..."       → find constraints + purposes
-"what breaks if..."    → call blast_radius
-```
+**AnswerEngine** — pattern-matches questions into 8 types, then traces the relevant definitions to build structured answers.
 
-**Graph** — builds edges from `depends_on` and `touches` declarations, then supports:
-- Blast radius via BFS traversal
-- Mermaid/JSON/Terminal export via pluggable formatters
+**Graph** — builds edges from `depends_on` and `touches` declarations. BFS traversal for blast radius. Pluggable formatters (Mermaid, JSON, Terminal).
 
-## Project Structure
+### Layer 6: Web Interface
 
-```
-rb-clean-writer-dsl/
-├── lib/
-│   ├── clean_writer.rb              # Entry point, autoloader
-│   └── clean_writer/
-│       ├── dsl/                     # DSL framework (the "how")
-│       │   ├── base.rb              #   Base class + method_missing
-│       │   ├── component.rb         #   UI component DSL
-│       │   ├── service.rb           #   Service/worker DSL
-│       │   ├── store.rb             #   Data store DSL
-│       │   ├── mode.rb              #   Writing mode DSL
-│       │   ├── theme.rb             #   Design token DSL
-│       │   ├── motion.rb            #   Animation DSL
-│       │   ├── layout.rb            #   Layout/responsive DSL
-│       │   ├── concern.rb           #   Shared behavior modules
-│       │   └── ui_behavior.rb       #   UI rules sub-DSL
-│       ├── registry.rb              # Global singleton registry
-│       ├── query_engine.rb          # Keyword search + scoring
-│       ├── answer_engine.rb         # Intelligent Q&A (8 types)
-│       ├── graph.rb                 # Dependency graph + BFS
-│       └── formatters/
-│           ├── terminal.rb          # ASCII CLI output
-│           ├── json.rb              # JSON export
-│           └── mermaid.rb           # Mermaid diagram generation
-├── lib/system/                      # THE DEFINITIONS (the "what")
-│   ├── clean_writer.rb              #   System root
-│   ├── modes/                       #   4 writing modes
-│   ├── components/                  #   10 UI components
-│   ├── services/                    #   6 services
-│   ├── themes/                      #   Design system
-│   ├── motion/                      #   Animation system
-│   └── layout/                      #   Responsive + PWA
-├── bin/                             # CLI tools
-│   ├── query                        #   Semantic search
-│   ├── blast_radius                 #   Impact analysis
-│   ├── graph                        #   Graph export
-│   ├── ask                          #   Q&A engine
-│   └── repl                         #   Interactive REPL
-├── spec/                            # RSpec test suite (65 examples)
-├── SPEC.md                          # Original specification
-├── Gemfile                          # RSpec only
-└── Rakefile                         # Convenience tasks
-```
+Sinatra app (`app.rb`) wraps the engines with HTTP:
+- `GET /` — HTML chat interface (ERB template)
+- `POST /api/ask` — JSON Q&A endpoint
+- `POST /api/query` — JSON keyword search
+- `GET /api/blast/:name` — blast radius analysis
+- `GET /api/graph` — graph export
+- `GET /api/definitions` — all definitions
+- `GET /api/stats` — registry counts
 
 ## Key Design Decisions
 
@@ -169,7 +125,24 @@ Ruby's `Object` includes ~60 methods from `Kernel`. DSL blocks that use common w
 The DSL is a static specification — there's exactly one clean-writer system. A singleton registry is the simplest correct solution. Tests call `clear!` before each example for isolation.
 
 ### Why BFS for Blast Radius
-Blast radius needs to find ALL affected definitions, not just the closest ones. BFS guarantees we visit every reachable node at every depth level before going deeper, giving us both direct and transitive dependents in order.
+Blast radius needs to find ALL affected definitions, not just the closest ones. BFS guarantees we visit every reachable node at every depth level, giving us both direct and transitive dependents.
+
+### Why Sinatra Over Rails/Next.js
+The web layer serves a single HTML page and 7 JSON endpoints. Sinatra is the right tool — it's ~150 lines of Ruby, no generators, no migrations, no JavaScript framework. The project stays pure Ruby end-to-end.
 
 ### Why Weighted Scoring Over Exact Match
 Natural language queries rarely match definitions exactly. "what handles rhyme detection?" should find `song_analysis_service` even though the word "handles" doesn't appear in its definition. Weighted scoring across name, purpose, features, and notes surfaces the right results for imprecise questions.
+
+## The rb-* Pattern
+
+This project follows the **system brain** pattern shared with [rb-breakdex](https://github.com/stussysenik/rb-breakdex):
+
+```
+Application (TypeScript/Flutter/etc.)
+    ↕ described by
+Ruby DSL (rb-* project)
+    ↕ serves
+Web API + CLI (humans + agents)
+```
+
+Same architecture, different domains. The pattern is: encode architecture as connected Ruby classes, expose via query engines, serve over HTTP and CLI.
