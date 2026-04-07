@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/clean_writer"
+
+CleanWriter.load_system
+stats = CleanWriter.registry.stats
+
+puts "╭─── Clean Writer DSL REPL ──────────────────────────────╮"
+puts "│ #{stats.map { |k,v| "#{v} #{k}" }.join(', ')}"
+puts "│                                                        │"
+puts "│ Ask me anything about clean-writer's architecture:     │"
+puts "│   > what happens when you type in typewriter mode?     │"
+puts "│   > how does rhyme detection work?                     │"
+puts "│   > what breaks if I change the syntax worker?         │"
+puts "│   > why can't you use backspace?                       │"
+puts "│   > where is the theme customizer?                     │"
+puts "│   > can I delete preset themes?                        │"
+puts "│                                                        │"
+puts "│ Commands: /graph /stats /modes /components /quit       │"
+puts "╰────────────────────────────────────────────────────────╯"
+puts ""
+
+loop do
+  print "\e[1m> \e[0m"
+  input = $stdin.gets
+  break if input.nil?
+  input = input.strip
+  break if input == "/quit" || input == "exit" || input == "quit"
+
+  case input
+  when ""
+    next
+  when "/graph"
+    puts CleanWriter.graph.to_terminal
+  when "/stats"
+    CleanWriter.registry.stats.each { |k, v| puts "  #{v} #{k}" }
+  when "/modes"
+    CleanWriter.registry.modes.each do |name, m|
+      puts "  #{name}: #{m._purpose}"
+    end
+  when "/components"
+    CleanWriter.registry.components.each do |name, c|
+      file = c._file ? " (#{c._file})" : ""
+      puts "  #{name}#{file}"
+    end
+  when "/services"
+    CleanWriter.registry.services.each do |name, s|
+      thread = s._runs_in ? " [#{s._runs_in}]" : ""
+      puts "  #{name}#{thread}: #{s._purpose}"
+    end
+  when /^\//
+    puts "Unknown command: #{input}"
+    puts "Available: /graph /stats /modes /components /services /quit"
+  else
+    result = CleanWriter.ask(input)
+    puts ""
+    puts result[:answer]
+  end
+  puts ""
+end
+
+puts "Bye!"

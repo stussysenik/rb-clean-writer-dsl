@@ -1,0 +1,2771 @@
+{
+  "generated_at": "2026-04-07T02:32:54+0200",
+  "stats": {
+    "systems": 1,
+    "components": 10,
+    "services": 6,
+    "stores": 0,
+    "modes": 4,
+    "themes": 1,
+    "motions": 1,
+    "layouts": 2,
+    "concerns": 0
+  },
+  "definitions": {
+    "clean_writer": {
+      "name": "clean_writer",
+      "type": "system",
+      "purpose": "Distraction-free writing with real-time NLP analysis, multiple modes, and offline persistence",
+      "file": "src/App.tsx",
+      "dependencies": [
+        {
+          "target": "local_storage",
+          "for": "Offline-first document persistence"
+        },
+        {
+          "target": "service_worker",
+          "for": "PWA caching and offline support"
+        }
+      ],
+      "touches": [
+
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "The app is a PWA — installable on iOS/Android with offline-first localStorage fallback",
+        "Main App.tsx is 54KB — the monolith component orchestrating all modes and panels"
+      ],
+      "metadata": {
+        "deploys_to": {
+          "target": "vercel",
+          "adapter": "static"
+        },
+        "builds_with": {
+          "tool": "vite",
+          "version": "6.2.0"
+        },
+        "tests_with": {
+          "tool": "playwright",
+          "count": 11
+        }
+      },
+      "searchable_text": "clean_writer Distraction-free writing with real-time NLP analysis, multiple modes, and offline persistence The app is a PWA — installable on iOS/Android with offline-first localStorage fallback Main App.tsx is 54KB — the monolith component orchestrating all modes and panels local_storage service_worker deploys_to builds_with tests_with {:target=>:vercel, :adapter=>:static} {:tool=>:vite, :version=>\"6.2.0\"} {:tool=>:playwright, :count=>11}",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "analysis_drawer": {
+      "name": "analysis_drawer",
+      "type": "component",
+      "purpose": "Content analysis panel with text stats, rhyme maps, and syntax breakdowns",
+      "file": "src/components/AnalysisDrawer.tsx",
+      "dependencies": [
+        {
+          "target": "text_stats_service",
+          "for": "detailed_statistics"
+        },
+        {
+          "target": "song_analysis_service",
+          "for": "rhyme_visualization"
+        },
+        {
+          "target": "syntax_worker",
+          "for": "parts_of_speech_breakdown"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": "analysis_indicator"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "The harmonica gesture (3-stage drag) is the signature mobile interaction pattern",
+        "In song mode, this is where the rhyme scheme visualization lives"
+      ],
+      "ui_behavior": {
+        "gesture": [
+          {
+            "name": "harmonica",
+            "stages": [
+              {
+                "threshold": "40px",
+                "reveals": "summary_stats"
+              },
+              {
+                "threshold": "120px",
+                "reveals": "full_breakdown"
+              },
+              {
+                "threshold": "220px",
+                "reveals": "visualizations"
+              }
+            ]
+          }
+        ],
+        "overflow": {
+          "type": "scroll",
+          "container": ".analysis-content"
+        },
+        "rendering": {
+          "type": "mode_dependent"
+        },
+        "touch_target": {
+          "size": "44px",
+          "haptic": "50ms"
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "analysis_drawer Content analysis panel with text stats, rhyme maps, and syntax breakdowns The harmonica gesture (3-stage drag) is the signature mobile interaction pattern In song mode, this is where the rhyme scheme visualization lives text_stats_service song_analysis_service syntax_worker toolbar",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:stats_panel, :purpose=>\"Words, characters, paragraphs, reading time\"}",
+        "{:name=>:syntax_breakdown, :purpose=>\"Parts of speech distribution chart\"}",
+        "{:name=>:rhyme_map, :purpose=>\"Visual rhyme scheme (song mode only)\"}"
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "typewriter": {
+      "name": "typewriter",
+      "type": "mode",
+      "purpose": "Forward-only text entry for uninterrupted flow — no backspace, no delete, just write",
+      "file": "src/components/Typewriter.tsx",
+      "dependencies": [
+        {
+          "target": "text_stats_service",
+          "for": "character_counting"
+        },
+        {
+          "target": "syntax_worker",
+          "for": "real_time_highlighting"
+        },
+        {
+          "target": "local_storage",
+          "for": "auto_save"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": [
+            "word_count",
+            "char_count"
+          ]
+        },
+        {
+          "target": "syntax_panel",
+          "updates": "highlighting"
+        },
+        {
+          "target": "analysis_drawer",
+          "updates": "text_stats"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "no_backspace",
+          "rules": {
+            "disables": [
+              "Backspace",
+              "Delete"
+            ],
+            "reason": "Forces forward momentum — write, don't edit"
+          }
+        },
+        {
+          "name": "no_selection",
+          "rules": {
+            "disables": [
+              "select_all",
+              "shift_click",
+              "drag_select"
+            ],
+            "reason": "Can't select = can't delete"
+          }
+        }
+      ],
+      "notes": [
+        "The soul of clean-writer — everything else is a layer on top of this",
+        "Typewriter.tsx is the core text input component with forward-only enforcement"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".typewriter-input"
+        },
+        "input": "append_only",
+        "cursor": {
+          "position": "end_of_text",
+          "always": true
+        },
+        "selection": "disabled"
+      },
+      "metadata": {
+        "supports": [
+          "word_count"
+        ]
+      },
+      "searchable_text": "typewriter Forward-only text entry for uninterrupted flow — no backspace, no delete, just write The soul of clean-writer — everything else is a layer on top of this Typewriter.tsx is the core text input component with forward-only enforcement text_stats_service syntax_worker local_storage toolbar syntax_panel analysis_drawer no_backspace no_selection supports [:word_count] typewriter ime_composition auto_save",
+      "mode_type": "typewriter",
+      "features": {
+        "ime_composition": {
+          "supports": [
+            "chinese",
+            "japanese",
+            "korean"
+          ],
+          "mechanism": "compositionstart/compositionend events",
+          "note": "CJK input requires buffering until composition completes",
+          "respond_to?": "to_h"
+        },
+        "auto_save": {
+          "trigger": "on_change",
+          "backend": "local_storage",
+          "debounce": "500ms",
+          "respond_to?": "to_h"
+        }
+      },
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "syntax_panel": {
+      "name": "syntax_panel",
+      "type": "component",
+      "purpose": "Markdown syntax controls with corner fold tabs — format buttons for the active mode",
+      "file": "src/components/UnifiedSyntaxPanel/",
+      "dependencies": [
+        {
+          "target": "typewriter",
+          "for": "text_selection"
+        },
+        {
+          "target": "local_syntax_service",
+          "for": "syntax_state"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "formatting_commands"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Mobile: fold-tab in corner, pull to reveal. Desktop: persistent side panel",
+        "Harmonica gesture has 3 stages — 40px/120px/220px drag thresholds"
+      ],
+      "ui_behavior": {
+        "gesture": [
+          {
+            "name": "harmonica",
+            "stages": [
+              {
+                "threshold": "40px",
+                "reveals": "compact_toolbar"
+              },
+              {
+                "threshold": "120px",
+                "reveals": "full_toolbar"
+              },
+              {
+                "threshold": "220px",
+                "reveals": "stats_panel"
+              }
+            ]
+          }
+        ],
+        "overflow": {
+          "type": "hidden",
+          "collapses_when": "not_active"
+        },
+        "touch_target": {
+          "size": "44px",
+          "haptic": "50ms vibration"
+        },
+        "rendering": {
+          "type": "conditional",
+          "visible_on_mobile": "< 1024px as fold-tab",
+          "visible_on_desktop": ">= 1024px as persistent panel"
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "syntax_panel Markdown syntax controls with corner fold tabs — format buttons for the active mode Mobile: fold-tab in corner, pull to reveal. Desktop: persistent side panel Harmonica gesture has 3 stages — 40px/120px/220px drag thresholds typewriter local_syntax_service typewriter",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:fold_tab, :purpose=>\"Corner fold that reveals syntax buttons on pull\"}",
+        "{:name=>:format_buttons, :purpose=>\"H1-H4, bold, italic, code, strikethrough, checklist\"}",
+        "{:name=>:mode_switcher, :purpose=>\"Toggle between writing modes\"}"
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "harmonica_gesture": {
+      "name": "harmonica_gesture",
+      "type": "component",
+      "purpose": "3-stage drag interaction pattern — progressive reveal on vertical pull",
+      "file": "src/hooks/",
+      "dependencies": [
+        {
+          "target": "gsap",
+          "for": "spring_animation"
+        }
+      ],
+      "touches": [
+        {
+          "target": "syntax_panel",
+          "updates": "panel_state"
+        },
+        {
+          "target": "analysis_drawer",
+          "updates": "drawer_state"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "40px → compact, 120px → full, 220px → expanded — the 3 harmonica stages",
+        "Spring-back animation returns to nearest stage on release"
+      ],
+      "ui_behavior": {
+        "gesture": [
+          {
+            "name": "vertical_drag",
+            "spring_back": true
+          }
+        ],
+        "touch_target": {
+          "size": "44px",
+          "min": true
+        },
+        "interaction": [
+          "haptic_feedback",
+          {
+            "vibration": "50ms",
+            "on": "stage_transition"
+          }
+        ],
+        "accessibility": {
+          "reduced_motion": {
+            "fallback": "tap_to_toggle"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "harmonica_gesture 3-stage drag interaction pattern — progressive reveal on vertical pull 40px → compact, 120px → full, 220px → expanded — the 3 harmonica stages Spring-back animation returns to nearest stage on release gsap syntax_panel analysis_drawer",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "emits": [
+        {
+          "event": "stage_entered",
+          "payload": "stage_index"
+        },
+        {
+          "event": "stage_exited",
+          "payload": "stage_index"
+        }
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "drag_to_trash": {
+      "name": "drag_to_trash",
+      "type": "component",
+      "purpose": "Drag-and-drop deletion pattern with animated trash bin feedback",
+      "file": "src/components/AnimatedTrashBin.tsx",
+      "dependencies": [
+        {
+          "target": "dnd_kit",
+          "for": "drag_source_and_target"
+        },
+        {
+          "target": "animated_trash_bin",
+          "for": "visual_feedback"
+        },
+        {
+          "target": "gsap",
+          "for": "drop_animation"
+        }
+      ],
+      "touches": [
+        {
+          "target": "theme_selector",
+          "updates": "theme_list"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Drag-to-trash only works for custom themes — preset themes are protected",
+        "The trash bin lid opens on drag-over — a delightful physical metaphor"
+      ],
+      "ui_behavior": {
+        "interaction": [
+          "drag",
+          "drop"
+        ],
+        "gesture": [
+          {
+            "name": "long_press_to_initiate",
+            "duration": "200ms"
+          }
+        ],
+        "touch_target": {
+          "size": "44px",
+          "min": true
+        },
+        "accessibility": {
+          "aria_label": {
+            "value": "Drag to delete"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "drag_to_trash Drag-and-drop deletion pattern with animated trash bin feedback Drag-to-trash only works for custom themes — preset themes are protected The trash bin lid opens on drag-over — a delightful physical metaphor dnd_kit animated_trash_bin gsap theme_selector",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "document_sidebar": {
+      "name": "document_sidebar",
+      "type": "component",
+      "purpose": "Hierarchical document organizer — projects contain chapters, plus a journal view",
+      "file": "src/components/DocumentSidebar/",
+      "dependencies": [
+        {
+          "target": "supabase",
+          "for": "document_storage"
+        },
+        {
+          "target": "local_storage",
+          "for": "offline_fallback"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "active_document"
+        },
+        {
+          "target": "toolbar",
+          "updates": "document_title"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Sidebar syncs with Supabase when online, falls back to localStorage offline",
+        "The tree structure: Project → Chapter → Document"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".sidebar-content"
+        },
+        "content_count": [
+          {
+            "target": "projects",
+            "min": 0,
+            "empty": "No projects — create one to organize your writing"
+          }
+        ],
+        "interaction": [
+          "collapse_expand",
+          "create",
+          "rename",
+          "delete"
+        ],
+        "rendering": {
+          "type": "conditional",
+          "visible": "when sidebar toggle is active"
+        },
+        "touch_target": {
+          "size": "44px",
+          "min": true
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "document_sidebar Hierarchical document organizer — projects contain chapters, plus a journal view Sidebar syncs with Supabase when online, falls back to localStorage offline The tree structure: Project → Chapter → Document supabase local_storage typewriter toolbar",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:project_tree, :purpose=>\"Tree view of projects → chapters\"}",
+        "{:name=>:journal_view, :purpose=>\"Chronological writing entries\"}",
+        "{:name=>:writing_log, :purpose=>\"Session history with word count deltas\"}"
+      ],
+      "emits": [
+        {
+          "event": "document_selected",
+          "payload": "document_id"
+        },
+        {
+          "event": "project_created",
+          "payload": "project_name"
+        }
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "theme_customizer": {
+      "name": "theme_customizer",
+      "type": "component",
+      "purpose": "Full color editing interface — hex input, color swatches, live preview",
+      "file": "src/components/ThemeCustomizer/",
+      "dependencies": [
+        {
+          "target": "design_system",
+          "for": "color_tokens"
+        },
+        {
+          "target": "dnd_kit",
+          "for": "drag_reorder"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "css_custom_properties"
+        },
+        {
+          "target": "toolbar",
+          "updates": "theme_indicator"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "ThemeCustomizer/ is 56KB — the largest component directory",
+        "Color contrast validation ensures readability across all custom themes"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".theme-editor"
+        },
+        "interaction": [
+          "drag_reorder",
+          "color_edit",
+          "preview"
+        ],
+        "touch_target": {
+          "size": "44px",
+          "min": true
+        },
+        "accessibility": {
+          "color_contrast": {
+            "minimum": "2.08:1"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "theme_customizer Full color editing interface — hex input, color swatches, live preview ThemeCustomizer/ is 56KB — the largest component directory Color contrast validation ensures readability across all custom themes design_system dnd_kit typewriter toolbar",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:hex_input, :purpose=>\"Manual hex color entry with validation\"}",
+        "{:name=>:color_swatch, :purpose=>\"Clickable color preview circles\"}",
+        "{:name=>:quick_color_picker, :purpose=>\"Preset color palette for fast selection\"}"
+      ],
+      "emits": [
+        {
+          "event": "theme_updated",
+          "payload": "theme_object"
+        },
+        {
+          "event": "theme_deleted",
+          "payload": "theme_id"
+        }
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "theme_selector": {
+      "name": "theme_selector",
+      "type": "component",
+      "purpose": "Theme switching with drag-to-delete — swipe a theme to the trash",
+      "file": "src/components/ThemeSelector.tsx",
+      "dependencies": [
+        {
+          "target": "theme_customizer",
+          "for": "custom_themes"
+        },
+        {
+          "target": "dnd_kit",
+          "for": "drag_to_trash"
+        },
+        {
+          "target": "design_system",
+          "for": "preset_themes"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "active_theme"
+        },
+        {
+          "target": "theme_customizer",
+          "updates": "selected_theme"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "9 preset themes: Classic, Blueprint, Midnight, Paper, Sepia, Terminal, Ocean, Forest, Flexoki",
+        "Preset themes can't be deleted — only custom themes can be dragged to trash"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "horizontal_scroll",
+          "container": ".theme-list"
+        },
+        "interaction": [
+          "drag_to_trash",
+          "tap_to_select"
+        ],
+        "gesture": [
+          {
+            "name": "swipe_delete",
+            "target": "custom_themes_only"
+          }
+        ],
+        "touch_target": {
+          "size": "44px",
+          "haptic": "50ms"
+        },
+        "empty_state": "No custom themes — use the defaults or create one"
+      },
+      "metadata": {
+      },
+      "searchable_text": "theme_selector Theme switching with drag-to-delete — swipe a theme to the trash 9 preset themes: Classic, Blueprint, Midnight, Paper, Sepia, Terminal, Ocean, Forest, Flexoki Preset themes can't be deleted — only custom themes can be dragged to trash theme_customizer dnd_kit design_system typewriter theme_customizer",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:theme_card, :purpose=>\"Preview card showing theme colors\"}",
+        "{:name=>:animated_trash_bin, :purpose=>\"Trash icon that animates on drag-over\"}"
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "animated_trash_bin": {
+      "name": "animated_trash_bin",
+      "type": "component",
+      "purpose": "Visual feedback target for drag-to-delete — lid opens on hover",
+      "file": "src/components/AnimatedTrashBin.tsx",
+      "dependencies": [
+        {
+          "target": "dnd_kit",
+          "for": "drop_target"
+        },
+        {
+          "target": "gsap",
+          "for": "lid_animation"
+        }
+      ],
+      "touches": [
+        {
+          "target": "theme_selector",
+          "updates": "deletion_state"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "The lid physically opens when you drag a theme over it — delightful micro-interaction"
+      ],
+      "ui_behavior": {
+        "interaction": [
+          "drop_target"
+        ],
+        "gesture": [
+          {
+            "name": "drag_over",
+            "responds_with": "lid_open_animation"
+          }
+        ],
+        "accessibility": {
+          "aria_label": {
+            "value": "Delete theme"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "animated_trash_bin Visual feedback target for drag-to-delete — lid opens on hover The lid physically opens when you drag a theme over it — delightful micro-interaction dnd_kit gsap theme_selector",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "toolbar": {
+      "name": "toolbar",
+      "type": "component",
+      "purpose": "Bottom toolbar showing word count, mode indicator, and action buttons",
+      "file": "src/components/Toolbar/",
+      "dependencies": [
+        {
+          "target": "text_stats_service",
+          "for": "live_counts"
+        },
+        {
+          "target": "typewriter",
+          "for": "current_mode"
+        }
+      ],
+      "touches": [
+        {
+          "target": "syntax_panel",
+          "updates": "highlighting_state"
+        },
+        {
+          "target": "theme_selector",
+          "updates": "theme_state"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "The toolbar is the persistent UI anchor — always visible, never scrolls",
+        "Word count updates on every keystroke via textStatsService subscription"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "none",
+          "fixed": "bottom"
+        },
+        "content_count": [
+          {
+            "target": "na"
+          }
+        ],
+        "rendering": {
+          "type": "always_visible"
+        },
+        "touch_target": {
+          "size": "44px",
+          "min": true
+        },
+        "accessibility": {
+          "aria_role": {
+            "value": "toolbar"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "toolbar Bottom toolbar showing word count, mode indicator, and action buttons The toolbar is the persistent UI anchor — always visible, never scrolls Word count updates on every keystroke via textStatsService subscription text_stats_service typewriter syntax_panel theme_selector",
+      "mode_type": "[]",
+      "children": [
+        "{:name=>:word_count_display, :purpose=>\"Live word/character/line count\"}",
+        "{:name=>:mode_indicator, :purpose=>\"Current writing mode badge\"}",
+        "{:name=>:syntax_toggle, :purpose=>\"Toggle syntax highlighting on/off\"}",
+        "{:name=>:theme_toggle, :purpose=>\"Quick theme switcher\"}",
+        "{:name=>:action_buttons, :purpose=>\"Copy, clear, settings\"}"
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "local_storage": {
+      "name": "local_storage",
+      "type": "service",
+      "purpose": "Offline-first document persistence — saves every change to localStorage",
+      "file": "src/App.tsx",
+      "dependencies": [
+
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "save_indicator"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "localStorage is the primary persistence — Supabase is the sync layer",
+        "PWA service worker caches the app shell for full offline support"
+      ],
+      "metadata": {
+        "processes": {
+          "what": "document",
+          "into": "local_storage_entry"
+        },
+        "feature": {
+          "mechanism": "Load from localStorage on app mount",
+          "fallback": "Empty document if nothing saved",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "local_storage Offline-first document persistence — saves every change to localStorage localStorage is the primary persistence — Supabase is the sync layer PWA service worker caches the app shell for full offline support typewriter processes feature {:what=>:document, :into=>:local_storage_entry} mechanism: Load from localStorage on app mount, fallback: Empty document if nothing saved, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "document_state",
+          "type": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "persisted",
+          "type": "boolean"
+        }
+      ],
+      "runs_in": "main_thread"
+    },
+    "supabase": {
+      "name": "supabase",
+      "type": "service",
+      "purpose": "Cloud backend — document storage, projects, chapters, writing sessions with RLS",
+      "file": "src/App.tsx",
+      "dependencies": [
+        {
+          "target": "local_storage",
+          "for": "offline_fallback"
+        }
+      ],
+      "touches": [
+        {
+          "target": "document_sidebar",
+          "updates": "project_tree"
+        },
+        {
+          "target": "toolbar",
+          "updates": "sync_status"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Supabase sync is optional — the app works fully offline via localStorage",
+        "RLS ensures multi-user safety without application-level auth checks"
+      ],
+      "metadata": {
+        "uses": [
+          {
+            "library": "supabase_js",
+            "version": "2.101.0",
+            "for": "PostgreSQL client with real-time subscriptions"
+          }
+        ],
+        "processes": {
+          "what": "documents",
+          "into": "cloud_storage"
+        },
+        "feature": {
+          "policy": "Users can only read/write their own documents",
+          "mechanism": "rls_policies",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "supabase Cloud backend — document storage, projects, chapters, writing sessions with RLS Supabase sync is optional — the app works fully offline via localStorage RLS ensures multi-user safety without application-level auth checks local_storage document_sidebar toolbar uses processes feature [{:library=>:supabase_js, :version=>\"2.101.0\", :for=>\"PostgreSQL client with real-time subscriptions\"}] {:what=>:documents, :into=>:cloud_storage} policy: Users can only read/write their own documents, mechanism: rls_policies, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "document",
+          "type": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "synced",
+          "type": "boolean"
+        }
+      ],
+      "runs_in": "main_thread"
+    },
+    "song_analysis_service": {
+      "name": "song_analysis_service",
+      "type": "service",
+      "purpose": "Syllable counting and rhyme scheme detection using CMU Pronouncing Dictionary",
+      "file": "src/services/songAnalysisService.ts",
+      "dependencies": [
+        {
+          "target": "cmu_dictionary",
+          "for": "phoneme_lookup"
+        }
+      ],
+      "touches": [
+        {
+          "target": "song_mode",
+          "updates": [
+            "syllable_bars",
+            "rhyme_colors"
+          ]
+        },
+        {
+          "target": "analysis_drawer",
+          "updates": "rhyme_visualization"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "CMU dict maps words → phoneme sequences (e.g., 'HELLO' → 'HH AH0 L OW1')",
+        "Vowel phonemes with stress markers (0/1/2) determine syllable count",
+        "This is the most unique service in clean-writer — no other writing app does this"
+      ],
+      "metadata": {
+        "uses": [
+          {
+            "library": "cmu_dictionary",
+            "for": "Phoneme lookup for ~134K English words"
+          }
+        ],
+        "processes": {
+          "what": "lyrics",
+          "into": "phonetic_analysis"
+        },
+        "feature": {
+          "algorithm": "Compare final 1-3 phonemes of last word per line",
+          "grouping": "color_coded",
+          "patterns": [
+            "couplet",
+            "alternate",
+            "enclosed",
+            "free"
+          ],
+          "output": "rhyme_map",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "song_analysis_service Syllable counting and rhyme scheme detection using CMU Pronouncing Dictionary CMU dict maps words → phoneme sequences (e.g., 'HELLO' → 'HH AH0 L OW1') Vowel phonemes with stress markers (0/1/2) determine syllable count This is the most unique service in clean-writer — no other writing app does this cmu_dictionary song_mode analysis_drawer uses processes feature [{:library=>:cmu_dictionary, :for=>\"Phoneme lookup for ~134K English words\"}] {:what=>:lyrics, :into=>:phonetic_analysis} algorithm: Compare final 1-3 phonemes of last word per line, grouping: color_coded, patterns: [:couplet, :alternate, :enclosed, :free], output: rhyme_map, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "lyrics_text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "song_analysis",
+          "type": "object",
+          "contains": [
+            "syllable_counts",
+            "rhyme_scheme",
+            "rhyme_groups"
+          ]
+        }
+      ],
+      "runs_in": "main_thread"
+    },
+    "syntax_worker": {
+      "name": "syntax_worker",
+      "type": "service",
+      "purpose": "Web Worker for O(1) parts-of-speech classification — runs NLP off the main thread",
+      "file": "src/services/syntaxWorker.ts",
+      "dependencies": [
+        {
+          "target": "compromise",
+          "for": "nlp_classification"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "syntax_coloring"
+        },
+        {
+          "target": "syntax_panel",
+          "updates": "part_of_speech_counts"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Runs in a Web Worker so NLP never blocks the UI thread",
+        "O(1) lookup via pre-built hash map — not re-parsing on every keystroke"
+      ],
+      "metadata": {
+        "uses": [
+          {
+            "library": "compromise",
+            "version": "14.14.0",
+            "for": "NLP word classification"
+          }
+        ],
+        "processes": {
+          "what": "text",
+          "into": "classified_parts_of_speech"
+        },
+        "feature": {
+          "detects": [
+            "urls",
+            "numbers",
+            "hashtags",
+            "mentions"
+          ],
+          "mechanism": "regex",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "syntax_worker Web Worker for O(1) parts-of-speech classification — runs NLP off the main thread Runs in a Web Worker so NLP never blocks the UI thread O(1) lookup via pre-built hash map — not re-parsing on every keystroke compromise typewriter syntax_panel uses processes feature [{:library=>:compromise, :version=>\"14.14.0\", :for=>\"NLP word classification\"}] {:what=>:text, :into=>:classified_parts_of_speech} detects: [:urls, :numbers, :hashtags, :mentions], mechanism: regex, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "raw_text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "classified_tokens",
+          "type": "array",
+          "contains": [
+            "word",
+            "part_of_speech",
+            "position"
+          ]
+        }
+      ],
+      "runs_in": "web_worker"
+    },
+    "local_syntax_service": {
+      "name": "local_syntax_service",
+      "type": "service",
+      "purpose": "Markdown parsing and inline syntax detection for the editor",
+      "file": "src/services/localSyntaxService.ts",
+      "dependencies": [
+        {
+          "target": "syntax_worker",
+          "for": "parts_of_speech_overlay"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "inline_highlighting"
+        },
+        {
+          "target": "preview_pane",
+          "updates": "rendered_preview"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "This handles markdown syntax coloring — the syntax_worker handles NLP word classification",
+        "They layer together: markdown structure + parts-of-speech = full highlighting"
+      ],
+      "metadata": {
+        "processes": {
+          "what": "markdown_text",
+          "into": "highlighted_tokens"
+        },
+        "feature": {
+          "detects": [
+            "headings",
+            "bold",
+            "italic",
+            "code",
+            "links",
+            "lists",
+            "blockquotes",
+            "strikethrough",
+            "checkboxes",
+            "fenced_code_blocks"
+          ],
+          "mechanism": "regex_patterns",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "local_syntax_service Markdown parsing and inline syntax detection for the editor This handles markdown syntax coloring — the syntax_worker handles NLP word classification They layer together: markdown structure + parts-of-speech = full highlighting syntax_worker typewriter preview_pane processes feature {:what=>:markdown_text, :into=>:highlighted_tokens} detects: [:headings, :bold, :italic, :code, :links, :lists, :blockquotes, :strikethrough, :checkboxes, :fenced_code_blocks], mechanism: regex_patterns, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "syntax_tokens",
+          "type": "array",
+          "contains": [
+            "token",
+            "type",
+            "range"
+          ]
+        }
+      ],
+      "runs_in": "main_thread"
+    },
+    "text_stats_service": {
+      "name": "text_stats_service",
+      "type": "service",
+      "purpose": "Unicode-aware character, word, and line counting with CJK grapheme support",
+      "file": "src/services/textStatsService.ts",
+      "dependencies": [
+        {
+          "target": "intl_segmenter",
+          "for": "unicode_segmentation"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": [
+            "word_count",
+            "char_count",
+            "reading_time"
+          ]
+        },
+        {
+          "target": "analysis_drawer",
+          "updates": "detailed_stats"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Uses Intl.Segmenter for correct Unicode grapheme counting — not .length",
+        "CJK-aware: Chinese/Japanese/Korean text gets proper word boundaries"
+      ],
+      "metadata": {
+        "processes": {
+          "what": "text",
+          "into": "writing_statistics"
+        },
+        "feature": {
+          "wpm": 200,
+          "calculation": "words / wpm → minutes",
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "text_stats_service Unicode-aware character, word, and line counting with CJK grapheme support Uses Intl.Segmenter for correct Unicode grapheme counting — not .length CJK-aware: Chinese/Japanese/Korean text gets proper word boundaries intl_segmenter toolbar analysis_drawer processes feature {:what=>:text, :into=>:writing_statistics} wpm: 200, calculation: words / wpm → minutes, respond_to?: to_h",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "stats",
+          "type": "object",
+          "contains": [
+            "characters",
+            "words",
+            "lines",
+            "paragraphs"
+          ]
+        }
+      ],
+      "runs_in": "main_thread"
+    },
+    "code": {
+      "name": "code",
+      "type": "mode",
+      "purpose": "Code editing with Shiki-powered syntax highlighting for 200+ languages",
+      "file": "src/components/Typewriter.tsx",
+      "dependencies": [
+        {
+          "target": "shiki",
+          "for": "syntax_highlighting"
+        },
+        {
+          "target": "text_stats_service",
+          "for": "line_and_char_counting"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": [
+            "language_label",
+            "line_count",
+            "char_count"
+          ]
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Code mode unlocks backspace — it's the only mode where deletion is permitted",
+        "Shiki runs client-side with WASM for zero-latency highlighting"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".code-editor"
+        },
+        "input": "standard",
+        "cursor": {
+          "position": "blinking_line"
+        },
+        "font": {
+          "family": "JetBrains Mono, Fira Code, monospace"
+        },
+        "rendering": {
+          "type": "pre_formatted"
+        }
+      },
+      "metadata": {
+        "supports": [
+          "character_count"
+        ]
+      },
+      "searchable_text": "code Code editing with Shiki-powered syntax highlighting for 200+ languages Code mode unlocks backspace — it's the only mode where deletion is permitted Shiki runs client-side with WASM for zero-latency highlighting shiki text_stats_service toolbar supports [:character_count] code syntax_highlighting line_numbers language_selector",
+      "mode_type": "code",
+      "features": {
+        "syntax_highlighting": {
+          "engine": "shiki",
+          "version": "4.0.2",
+          "languages": "200+ programming languages",
+          "themes": "adaptive",
+          "respond_to?": "to_h"
+        },
+        "line_numbers": {
+          "display": "gutter",
+          "updates": "on_every_keystroke",
+          "respond_to?": "to_h"
+        },
+        "language_selector": {
+          "count": "200+",
+          "detection": "manual",
+          "respond_to?": "to_h"
+        }
+      },
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "markdown": {
+      "name": "markdown",
+      "type": "mode",
+      "purpose": "Structured writing with live syntax highlighting and preview rendering",
+      "file": "src/services/localSyntaxService.ts",
+      "dependencies": [
+        {
+          "target": "local_syntax_service",
+          "for": "markdown_parsing"
+        },
+        {
+          "target": "syntax_worker",
+          "for": "parts_of_speech_overlay"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": [
+            "word_count",
+            "format_buttons"
+          ]
+        },
+        {
+          "target": "syntax_panel",
+          "updates": "markdown_highlighting"
+        },
+        {
+          "target": "preview_pane",
+          "updates": "rendered_html"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Markdown is parsed by localSyntaxService.ts with custom regex patterns",
+        "Preview uses React Markdown + remark-gfm for GitHub-flavored rendering"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".editor-content"
+        },
+        "content_count": [
+          {
+            "target": "lines",
+            "min": 0,
+            "renders": "live_highlighted"
+          }
+        ],
+        "empty_state": "Start writing..."
+      },
+      "metadata": {
+        "supports": [
+          "blockquotes"
+        ]
+      },
+      "searchable_text": "markdown Structured writing with live syntax highlighting and preview rendering Markdown is parsed by localSyntaxService.ts with custom regex patterns Preview uses React Markdown + remark-gfm for GitHub-flavored rendering local_syntax_service syntax_worker toolbar syntax_panel preview_pane supports [:blockquotes] markdown headings code_blocks checklists strikethrough preview",
+      "mode_type": "markdown",
+      "features": {
+        "headings": {
+          "levels": [
+            "h1",
+            "h2",
+            "h3",
+            "h4"
+          ],
+          "syntax": "# through ####",
+          "rendering": "colored_prefix",
+          "respond_to?": "to_h"
+        },
+        "code_blocks": {
+          "syntax": "``` fenced blocks",
+          "languages": "200+ via Shiki",
+          "highlight": "syntax_aware",
+          "respond_to?": "to_h"
+        },
+        "checklists": {
+          "syntax": [
+            "- [ ] unchecked",
+            "- [x] checked"
+          ],
+          "toggle": "click_or_keyboard",
+          "rendering": "interactive_checkbox",
+          "respond_to?": "to_h"
+        },
+        "strikethrough": {
+          "syntax": "~~text~~",
+          "shortcut": "Mod+Shift+X",
+          "respond_to?": "to_h"
+        },
+        "preview": {
+          "renderer": "react_markdown",
+          "plugins": [
+            "remark_gfm"
+          ],
+          "live": true,
+          "respond_to?": "to_h"
+        }
+      },
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "song": {
+      "name": "song",
+      "type": "mode",
+      "purpose": "Lyric writing with per-line syllable counting and rhyme scheme detection via CMU dictionary",
+      "file": "src/services/songAnalysisService.ts",
+      "dependencies": [
+        {
+          "target": "song_analysis_service",
+          "for": "[:syllable_counting, :rhyme_detection]"
+        },
+        {
+          "target": "cmu_dictionary",
+          "for": "phonetic_lookup"
+        },
+        {
+          "target": "text_stats_service",
+          "for": "word_counting"
+        }
+      ],
+      "touches": [
+        {
+          "target": "toolbar",
+          "updates": [
+            "word_count",
+            "line_count"
+          ]
+        },
+        {
+          "target": "analysis_drawer",
+          "updates": [
+            "rhyme_scheme",
+            "syllable_map"
+          ]
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "CMU Pronouncing Dictionary provides phoneme sequences for ~134K English words",
+        "Song mode is what makes clean-writer unique — no other writing app does per-line phonetic analysis"
+      ],
+      "ui_behavior": {
+        "overflow": {
+          "type": "scroll",
+          "container": ".song-editor"
+        },
+        "content_count": [
+          {
+            "target": "lines",
+            "min": 0,
+            "renders": "annotated_lines"
+          }
+        ],
+        "empty_state": "Write your first line...",
+        "annotation": {
+          "position": "right_margin",
+          "shows": [
+            "syllable_count",
+            "rhyme_label"
+          ]
+        }
+      },
+      "metadata": {
+        "supports": [
+          "syllable_density"
+        ]
+      },
+      "searchable_text": "song Lyric writing with per-line syllable counting and rhyme scheme detection via CMU dictionary CMU Pronouncing Dictionary provides phoneme sequences for ~134K English words Song mode is what makes clean-writer unique — no other writing app does per-line phonetic analysis song_analysis_service cmu_dictionary text_stats_service toolbar analysis_drawer supports [:syllable_density] song syllable_counting rhyme_detection hashtag_tracking",
+      "mode_type": "song",
+      "features": {
+        "syllable_counting": {
+          "granularity": "per_line",
+          "display": "density_bar",
+          "source": "cmu_dictionary",
+          "fallback": "heuristic",
+          "respond_to?": "to_h"
+        },
+        "rhyme_detection": {
+          "source": "cmu_dictionary",
+          "matching": "last_syllable_phonemes",
+          "display": "color_coded_scheme",
+          "visualization": "rhyme_map",
+          "respond_to?": "to_h"
+        },
+        "hashtag_tracking": {
+          "syntax": "#tag",
+          "display": "emoji_badge",
+          "respond_to?": "to_h"
+        }
+      },
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]"
+    },
+    "design_system": {
+      "name": "design_system",
+      "type": "theme",
+      "purpose": "Complete design token system — colors, typography, spacing, effects",
+      "file": "tailwind.config.ts",
+      "dependencies": [
+        {
+          "target": "tailwind",
+          "for": "utility_classes"
+        },
+        {
+          "target": "css_variables",
+          "for": "runtime_switching"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "editor_colors"
+        },
+        {
+          "target": "toolbar",
+          "updates": "toolbar_colors"
+        },
+        {
+          "target": "theme_selector",
+          "updates": "theme_previews"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Golden-ratio spacing: 8 → 13 → 21 → 34 → 55 → 89 — each step is previous * 1.618",
+        "OKLCH for perceptual uniformity — colors that LOOK equally spaced ARE equally spaced",
+        "9 presets cover the spectrum: light(4), dark(4), special(1-Flexoki)"
+      ],
+      "metadata": {
+      },
+      "searchable_text": "design_system Complete design token system — colors, typography, spacing, effects Golden-ratio spacing: 8 → 13 → 21 → 34 → 55 → 89 — each step is previous * 1.618 OKLCH for perceptual uniformity — colors that LOOK equally spaced ARE equally spaced 9 presets cover the spectrum: light(4), dark(4), special(1-Flexoki) tailwind css_variables typewriter toolbar theme_selector classic blueprint midnight paper sepia terminal ocean forest flexoki model fallback semantic contrast colors typography spacing",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]",
+      "presets": {
+        "classic": {
+          "bg": "#FDFBF7",
+          "text": "#1a1a1a",
+          "accent": "#2563EB"
+        },
+        "blueprint": {
+          "bg": "#1e293b",
+          "text": "#e2e8f0",
+          "accent": "#38bdf8"
+        },
+        "midnight": {
+          "bg": "#0f172a",
+          "text": "#f1f5f9",
+          "accent": "#818cf8"
+        },
+        "paper": {
+          "bg": "#faf9f6",
+          "text": "#374151",
+          "accent": "#059669"
+        },
+        "sepia": {
+          "bg": "#f5f0e8",
+          "text": "#44403c",
+          "accent": "#b45309"
+        },
+        "terminal": {
+          "bg": "#0a0a0a",
+          "text": "#00ff41",
+          "accent": "#00ff41"
+        },
+        "ocean": {
+          "bg": "#0c1222",
+          "text": "#a5b4fc",
+          "accent": "#6366f1"
+        },
+        "forest": {
+          "bg": "#0f1a0f",
+          "text": "#86efac",
+          "accent": "#22c55e"
+        },
+        "flexoki": {
+          "bg": "#FFFCF0",
+          "text": "#100F0F",
+          "accent": "#205EA6"
+        }
+      },
+      "colors": {
+        "model": "oklch",
+        "fallback": "hex",
+        "semantic": {
+          "bg": "#FDFBF7",
+          "text": "#1a1a1a",
+          "accent": "#2563EB",
+          "surface": "#FFFFFF",
+          "muted": "#6b7280"
+        },
+        "contrast": {
+          "minimum": "2.08:1",
+          "text": "4.5:1",
+          "large_text": "3:1"
+        }
+      },
+      "typography": {
+        "scale": "fluid_clamp",
+        "ratio": "golden",
+        "fonts": {
+          "sans": "system-ui, -apple-system, sans-serif",
+          "mono": "'JetBrains Mono', 'Fira Code', monospace",
+          "serif": "'Crimson Pro', Georgia, serif"
+        },
+        "switchable": [
+          "system",
+          "inter",
+          "crimson",
+          "jetbrains",
+          "fira"
+        ],
+        "sizes": {
+          "xs": "0.75rem",
+          "sm": "0.875rem",
+          "base": "1rem",
+          "lg": "1.125rem",
+          "xl": "1.25rem",
+          "_2xl": "1.5rem",
+          "_3xl": "1.875rem",
+          "_4xl": "2.25rem"
+        },
+        "weights": {
+          "normal": 400,
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700
+        }
+      },
+      "spacing": {
+        "system": "golden_ratio",
+        "base": "8px",
+        "scale": [
+          8,
+          13,
+          21,
+          34,
+          55,
+          89
+        ],
+        "tokens": {
+          "_xs": "8px",
+          "sm": "13px",
+          "md": "21px",
+          "lg": "34px",
+          "xl": "55px",
+          "_2xl": "89px"
+        }
+      }
+    },
+    "motion_system": {
+      "name": "motion_system",
+      "type": "motion",
+      "purpose": "All transitions, animations, and gesture responses — toggleable and accessible",
+      "file": "src/App.tsx",
+      "dependencies": [
+        {
+          "target": "gsap",
+          "for": "spring_physics_and_timelines"
+        },
+        {
+          "target": "css_transitions",
+          "for": "theme_and_color_animation"
+        }
+      ],
+      "touches": [
+        {
+          "target": "harmonica_gesture",
+          "updates": "gesture_spring"
+        },
+        {
+          "target": "animated_trash_bin",
+          "updates": "lid_animation"
+        },
+        {
+          "target": "syntax_panel",
+          "updates": "fold_animation"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "GSAP 3.14.2 handles complex timelines and spring physics",
+        "CSS transitions handle simple property changes (colors, opacity, transforms)",
+        "prefers-reduced-motion kills all non-essential motion — accessibility first"
+      ],
+      "metadata": {
+        "disables_when": {
+          "prefers_reduced_motion": true,
+          "save_data": true,
+          "respond_to?": "to_h"
+        }
+      },
+      "searchable_text": "motion_system All transitions, animations, and gesture responses — toggleable and accessible GSAP 3.14.2 handles complex timelines and spring physics CSS transitions handle simple property changes (colors, opacity, transforms) prefers-reduced-motion kills all non-essential motion — accessibility first gsap css_transitions harmonica_gesture animated_trash_bin syntax_panel disables_when prefers_reduced_motion: true, save_data: true, respond_to?: to_h motion animation transition instant fast normal slow harmonica_gesture drag_to_trash syntax_glow theme_switch toast_notification fold_tab",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]",
+      "timings": {
+        "instant": "50ms",
+        "fast": "120ms",
+        "normal": "220ms",
+        "slow": "400ms"
+      },
+      "easings": {
+        "default": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "out": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "bounce": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "spring": "GSAP spring physics"
+      },
+      "animations": {
+        "harmonica_gesture": {
+          "trigger": "vertical_drag",
+          "stages": [
+            40,
+            120,
+            220
+          ],
+          "spring": "snap_to_nearest_stage",
+          "duration": "normal",
+          "easing": "spring",
+          "respond_to?": "to_h"
+        },
+        "drag_to_trash": {
+          "trigger": "long_press_then_drag",
+          "trash_lid": "opens_on_hover",
+          "drop": "scale_down_and_fade",
+          "duration": "fast",
+          "library": "gsap",
+          "respond_to?": "to_h"
+        },
+        "syntax_glow": {
+          "trigger": "word_classified",
+          "effect": "colored_background_glow",
+          "duration": "instant",
+          "easing": "default",
+          "respond_to?": "to_h"
+        },
+        "theme_switch": {
+          "trigger": "theme_selected",
+          "effect": "css_transition_on_custom_properties",
+          "duration": "normal",
+          "easing": "default",
+          "respond_to?": "to_h"
+        },
+        "toast_notification": {
+          "enter": "slide_up_and_fade_in",
+          "exit": "fade_out",
+          "auto_dismiss": "3000ms",
+          "duration": "normal",
+          "easing": "out",
+          "respond_to?": "to_h"
+        },
+        "fold_tab": {
+          "trigger": "corner_pull",
+          "effect": "paper_fold_reveal",
+          "duration": "normal",
+          "easing": "out",
+          "respond_to?": "to_h"
+        }
+      }
+    },
+    "responsive_layout": {
+      "name": "responsive_layout",
+      "type": "layout",
+      "purpose": "Responsive layout system with mobile-first breakpoints and PWA support",
+      "file": "src/App.tsx",
+      "dependencies": [
+        {
+          "target": "tailwind",
+          "for": "responsive_utilities"
+        },
+        {
+          "target": "service_worker",
+          "for": "offline_caching"
+        }
+      ],
+      "touches": [
+        {
+          "target": "typewriter",
+          "updates": "editor_width"
+        },
+        {
+          "target": "toolbar",
+          "updates": "toolbar_layout"
+        },
+        {
+          "target": "syntax_panel",
+          "updates": "panel_position"
+        }
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "Writing is always single-column — the layout adapts padding, not column count",
+        "800px max-width = ~65 characters per line, optimal for reading comprehension",
+        "PWA: service worker caches app shell, localStorage caches content"
+      ],
+      "ui_behavior": {
+        "touch_target": {
+          "size": "44px",
+          "minimum": true,
+          "per": "WCAG 2.5.8"
+        },
+        "overflow": {
+          "type": "scroll",
+          "smooth": true
+        },
+        "rendering": {
+          "type": "single_column"
+        },
+        "accessibility": {
+          "focus_visible": {
+            "style": "2px solid var(--color-accent)"
+          }
+        }
+      },
+      "metadata": {
+      },
+      "searchable_text": "responsive_layout Responsive layout system with mobile-first breakpoints and PWA support Writing is always single-column — the layout adapts padding, not column count 800px max-width = ~65 characters per line, optimal for reading comprehension PWA: service worker caches app shell, localStorage caches content tailwind service_worker typewriter toolbar syntax_panel layout responsive breakpoint mobile tablet desktop wide pwa",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]",
+      "breakpoints": {
+        "mobile": {
+          "max": 640,
+          "columns": 1,
+          "padding": "16px"
+        },
+        "tablet": {
+          "max": 1024,
+          "columns": 1,
+          "padding": "24px"
+        },
+        "desktop": {
+          "max": 1440,
+          "columns": 1,
+          "padding": "48px"
+        },
+        "wide": {
+          "above": 1440,
+          "columns": 1,
+          "padding": "64px",
+          "max_width": "800px"
+        }
+      }
+    },
+    "keyboard_shortcuts": {
+      "name": "keyboard_shortcuts",
+      "type": "layout",
+      "purpose": "Global keyboard shortcut system via @tanstack/react-hotkeys",
+      "file": "src/App.tsx",
+      "dependencies": [
+        {
+          "target": "tanstack_hotkeys",
+          "for": "shortcut_management"
+        }
+      ],
+      "touches": [
+
+      ],
+      "constraints": [
+
+      ],
+      "notes": [
+        "All keyboard shortcuts are managed by @tanstack/react-hotkeys v0.4.0",
+        "IME composition events (CJK input) are handled to prevent shortcut conflicts",
+        "22+ Cypress specs validate keyboard input behavior"
+      ],
+      "ui_behavior": {
+        "interaction": [
+          "keyboard"
+        ]
+      },
+      "metadata": {
+      },
+      "searchable_text": "keyboard_shortcuts Global keyboard shortcut system via @tanstack/react-hotkeys All keyboard shortcuts are managed by @tanstack/react-hotkeys v0.4.0 IME composition events (CJK input) are handled to prevent shortcut conflicts 22+ Cypress specs validate keyboard input behavior tanstack_hotkeys layout responsive breakpoint  pwa",
+      "mode_type": "[]",
+      "children": [
+
+      ],
+      "props": [
+
+      ],
+      "emits": [
+
+      ],
+      "inputs": [
+
+      ],
+      "outputs": [
+
+      ],
+      "runs_in": "[]",
+      "breakpoints": {
+      }
+    }
+  },
+  "graph": {
+    "nodes": [
+      {
+        "name": "clean_writer",
+        "type": "system"
+      },
+      {
+        "name": "analysis_drawer",
+        "type": "component"
+      },
+      {
+        "name": "typewriter",
+        "type": "mode"
+      },
+      {
+        "name": "syntax_panel",
+        "type": "component"
+      },
+      {
+        "name": "harmonica_gesture",
+        "type": "component"
+      },
+      {
+        "name": "drag_to_trash",
+        "type": "component"
+      },
+      {
+        "name": "document_sidebar",
+        "type": "component"
+      },
+      {
+        "name": "theme_customizer",
+        "type": "component"
+      },
+      {
+        "name": "theme_selector",
+        "type": "component"
+      },
+      {
+        "name": "animated_trash_bin",
+        "type": "component"
+      },
+      {
+        "name": "toolbar",
+        "type": "component"
+      },
+      {
+        "name": "local_storage",
+        "type": "service"
+      },
+      {
+        "name": "supabase",
+        "type": "service"
+      },
+      {
+        "name": "song_analysis_service",
+        "type": "service"
+      },
+      {
+        "name": "syntax_worker",
+        "type": "service"
+      },
+      {
+        "name": "local_syntax_service",
+        "type": "service"
+      },
+      {
+        "name": "text_stats_service",
+        "type": "service"
+      },
+      {
+        "name": "code",
+        "type": "mode"
+      },
+      {
+        "name": "markdown",
+        "type": "mode"
+      },
+      {
+        "name": "song",
+        "type": "mode"
+      },
+      {
+        "name": "design_system",
+        "type": "theme"
+      },
+      {
+        "name": "motion_system",
+        "type": "motion"
+      },
+      {
+        "name": "responsive_layout",
+        "type": "layout"
+      },
+      {
+        "name": "keyboard_shortcuts",
+        "type": "layout"
+      }
+    ],
+    "edges": [
+      {
+        "from": "clean_writer",
+        "to": "local_storage",
+        "type": "depends_on",
+        "label": "Offline-first document persistence"
+      },
+      {
+        "from": "clean_writer",
+        "to": "service_worker",
+        "type": "depends_on",
+        "label": "PWA caching and offline support"
+      },
+      {
+        "from": "analysis_drawer",
+        "to": "text_stats_service",
+        "type": "depends_on",
+        "label": "detailed_statistics"
+      },
+      {
+        "from": "analysis_drawer",
+        "to": "song_analysis_service",
+        "type": "depends_on",
+        "label": "rhyme_visualization"
+      },
+      {
+        "from": "analysis_drawer",
+        "to": "syntax_worker",
+        "type": "depends_on",
+        "label": "parts_of_speech_breakdown"
+      },
+      {
+        "from": "analysis_drawer",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "analysis_indicator"
+      },
+      {
+        "from": "typewriter",
+        "to": "text_stats_service",
+        "type": "depends_on",
+        "label": "character_counting"
+      },
+      {
+        "from": "typewriter",
+        "to": "syntax_worker",
+        "type": "depends_on",
+        "label": "real_time_highlighting"
+      },
+      {
+        "from": "typewriter",
+        "to": "local_storage",
+        "type": "depends_on",
+        "label": "auto_save"
+      },
+      {
+        "from": "typewriter",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "word_count, char_count"
+      },
+      {
+        "from": "typewriter",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "highlighting"
+      },
+      {
+        "from": "typewriter",
+        "to": "analysis_drawer",
+        "type": "touches",
+        "label": "text_stats"
+      },
+      {
+        "from": "syntax_panel",
+        "to": "typewriter",
+        "type": "depends_on",
+        "label": "text_selection"
+      },
+      {
+        "from": "syntax_panel",
+        "to": "local_syntax_service",
+        "type": "depends_on",
+        "label": "syntax_state"
+      },
+      {
+        "from": "syntax_panel",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "formatting_commands"
+      },
+      {
+        "from": "harmonica_gesture",
+        "to": "gsap",
+        "type": "depends_on",
+        "label": "spring_animation"
+      },
+      {
+        "from": "harmonica_gesture",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "panel_state"
+      },
+      {
+        "from": "harmonica_gesture",
+        "to": "analysis_drawer",
+        "type": "touches",
+        "label": "drawer_state"
+      },
+      {
+        "from": "drag_to_trash",
+        "to": "dnd_kit",
+        "type": "depends_on",
+        "label": "drag_source_and_target"
+      },
+      {
+        "from": "drag_to_trash",
+        "to": "animated_trash_bin",
+        "type": "depends_on",
+        "label": "visual_feedback"
+      },
+      {
+        "from": "drag_to_trash",
+        "to": "gsap",
+        "type": "depends_on",
+        "label": "drop_animation"
+      },
+      {
+        "from": "drag_to_trash",
+        "to": "theme_selector",
+        "type": "touches",
+        "label": "theme_list"
+      },
+      {
+        "from": "document_sidebar",
+        "to": "supabase",
+        "type": "depends_on",
+        "label": "document_storage"
+      },
+      {
+        "from": "document_sidebar",
+        "to": "local_storage",
+        "type": "depends_on",
+        "label": "offline_fallback"
+      },
+      {
+        "from": "document_sidebar",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "active_document"
+      },
+      {
+        "from": "document_sidebar",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "document_title"
+      },
+      {
+        "from": "theme_customizer",
+        "to": "design_system",
+        "type": "depends_on",
+        "label": "color_tokens"
+      },
+      {
+        "from": "theme_customizer",
+        "to": "dnd_kit",
+        "type": "depends_on",
+        "label": "drag_reorder"
+      },
+      {
+        "from": "theme_customizer",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "css_custom_properties"
+      },
+      {
+        "from": "theme_customizer",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "theme_indicator"
+      },
+      {
+        "from": "theme_selector",
+        "to": "theme_customizer",
+        "type": "depends_on",
+        "label": "custom_themes"
+      },
+      {
+        "from": "theme_selector",
+        "to": "dnd_kit",
+        "type": "depends_on",
+        "label": "drag_to_trash"
+      },
+      {
+        "from": "theme_selector",
+        "to": "design_system",
+        "type": "depends_on",
+        "label": "preset_themes"
+      },
+      {
+        "from": "theme_selector",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "active_theme"
+      },
+      {
+        "from": "theme_selector",
+        "to": "theme_customizer",
+        "type": "touches",
+        "label": "selected_theme"
+      },
+      {
+        "from": "animated_trash_bin",
+        "to": "dnd_kit",
+        "type": "depends_on",
+        "label": "drop_target"
+      },
+      {
+        "from": "animated_trash_bin",
+        "to": "gsap",
+        "type": "depends_on",
+        "label": "lid_animation"
+      },
+      {
+        "from": "animated_trash_bin",
+        "to": "theme_selector",
+        "type": "touches",
+        "label": "deletion_state"
+      },
+      {
+        "from": "toolbar",
+        "to": "text_stats_service",
+        "type": "depends_on",
+        "label": "live_counts"
+      },
+      {
+        "from": "toolbar",
+        "to": "typewriter",
+        "type": "depends_on",
+        "label": "current_mode"
+      },
+      {
+        "from": "toolbar",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "highlighting_state"
+      },
+      {
+        "from": "toolbar",
+        "to": "theme_selector",
+        "type": "touches",
+        "label": "theme_state"
+      },
+      {
+        "from": "local_storage",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "save_indicator"
+      },
+      {
+        "from": "supabase",
+        "to": "local_storage",
+        "type": "depends_on",
+        "label": "offline_fallback"
+      },
+      {
+        "from": "supabase",
+        "to": "document_sidebar",
+        "type": "touches",
+        "label": "project_tree"
+      },
+      {
+        "from": "supabase",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "sync_status"
+      },
+      {
+        "from": "song_analysis_service",
+        "to": "cmu_dictionary",
+        "type": "depends_on",
+        "label": "phoneme_lookup"
+      },
+      {
+        "from": "song_analysis_service",
+        "to": "song_mode",
+        "type": "touches",
+        "label": "syllable_bars, rhyme_colors"
+      },
+      {
+        "from": "song_analysis_service",
+        "to": "analysis_drawer",
+        "type": "touches",
+        "label": "rhyme_visualization"
+      },
+      {
+        "from": "syntax_worker",
+        "to": "compromise",
+        "type": "depends_on",
+        "label": "nlp_classification"
+      },
+      {
+        "from": "syntax_worker",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "syntax_coloring"
+      },
+      {
+        "from": "syntax_worker",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "part_of_speech_counts"
+      },
+      {
+        "from": "local_syntax_service",
+        "to": "syntax_worker",
+        "type": "depends_on",
+        "label": "parts_of_speech_overlay"
+      },
+      {
+        "from": "local_syntax_service",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "inline_highlighting"
+      },
+      {
+        "from": "local_syntax_service",
+        "to": "preview_pane",
+        "type": "touches",
+        "label": "rendered_preview"
+      },
+      {
+        "from": "text_stats_service",
+        "to": "intl_segmenter",
+        "type": "depends_on",
+        "label": "unicode_segmentation"
+      },
+      {
+        "from": "text_stats_service",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "word_count, char_count, reading_time"
+      },
+      {
+        "from": "text_stats_service",
+        "to": "analysis_drawer",
+        "type": "touches",
+        "label": "detailed_stats"
+      },
+      {
+        "from": "code",
+        "to": "shiki",
+        "type": "depends_on",
+        "label": "syntax_highlighting"
+      },
+      {
+        "from": "code",
+        "to": "text_stats_service",
+        "type": "depends_on",
+        "label": "line_and_char_counting"
+      },
+      {
+        "from": "code",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "language_label, line_count, char_count"
+      },
+      {
+        "from": "markdown",
+        "to": "local_syntax_service",
+        "type": "depends_on",
+        "label": "markdown_parsing"
+      },
+      {
+        "from": "markdown",
+        "to": "syntax_worker",
+        "type": "depends_on",
+        "label": "parts_of_speech_overlay"
+      },
+      {
+        "from": "markdown",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "word_count, format_buttons"
+      },
+      {
+        "from": "markdown",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "markdown_highlighting"
+      },
+      {
+        "from": "markdown",
+        "to": "preview_pane",
+        "type": "touches",
+        "label": "rendered_html"
+      },
+      {
+        "from": "song",
+        "to": "song_analysis_service",
+        "type": "depends_on",
+        "label": "syllable_counting, rhyme_detection"
+      },
+      {
+        "from": "song",
+        "to": "cmu_dictionary",
+        "type": "depends_on",
+        "label": "phonetic_lookup"
+      },
+      {
+        "from": "song",
+        "to": "text_stats_service",
+        "type": "depends_on",
+        "label": "word_counting"
+      },
+      {
+        "from": "song",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "word_count, line_count"
+      },
+      {
+        "from": "song",
+        "to": "analysis_drawer",
+        "type": "touches",
+        "label": "rhyme_scheme, syllable_map"
+      },
+      {
+        "from": "design_system",
+        "to": "tailwind",
+        "type": "depends_on",
+        "label": "utility_classes"
+      },
+      {
+        "from": "design_system",
+        "to": "css_variables",
+        "type": "depends_on",
+        "label": "runtime_switching"
+      },
+      {
+        "from": "design_system",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "editor_colors"
+      },
+      {
+        "from": "design_system",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "toolbar_colors"
+      },
+      {
+        "from": "design_system",
+        "to": "theme_selector",
+        "type": "touches",
+        "label": "theme_previews"
+      },
+      {
+        "from": "motion_system",
+        "to": "gsap",
+        "type": "depends_on",
+        "label": "spring_physics_and_timelines"
+      },
+      {
+        "from": "motion_system",
+        "to": "css_transitions",
+        "type": "depends_on",
+        "label": "theme_and_color_animation"
+      },
+      {
+        "from": "motion_system",
+        "to": "harmonica_gesture",
+        "type": "touches",
+        "label": "gesture_spring"
+      },
+      {
+        "from": "motion_system",
+        "to": "animated_trash_bin",
+        "type": "touches",
+        "label": "lid_animation"
+      },
+      {
+        "from": "motion_system",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "fold_animation"
+      },
+      {
+        "from": "responsive_layout",
+        "to": "tailwind",
+        "type": "depends_on",
+        "label": "responsive_utilities"
+      },
+      {
+        "from": "responsive_layout",
+        "to": "service_worker",
+        "type": "depends_on",
+        "label": "offline_caching"
+      },
+      {
+        "from": "responsive_layout",
+        "to": "typewriter",
+        "type": "touches",
+        "label": "editor_width"
+      },
+      {
+        "from": "responsive_layout",
+        "to": "toolbar",
+        "type": "touches",
+        "label": "toolbar_layout"
+      },
+      {
+        "from": "responsive_layout",
+        "to": "syntax_panel",
+        "type": "touches",
+        "label": "panel_position"
+      },
+      {
+        "from": "keyboard_shortcuts",
+        "to": "tanstack_hotkeys",
+        "type": "depends_on",
+        "label": "shortcut_management"
+      }
+    ],
+    "mermaid": "flowchart TD\n  n1[\"clean_writer\"]\n  n2[/\"analysis_drawer\"/]\n  n3([\"typewriter\"])\n  n4[/\"syntax_panel\"/]\n  n5[/\"harmonica_gesture\"/]\n  n6[/\"drag_to_trash\"/]\n  n7[/\"document_sidebar\"/]\n  n8[/\"theme_customizer\"/]\n  n9[/\"theme_selector\"/]\n  n10[/\"animated_trash_bin\"/]\n  n11[/\"toolbar\"/]\n  n12{{\"local_storage\"}}\n  n13{{\"supabase\"}}\n  n14{{\"song_analysis_service\"}}\n  n15{{\"syntax_worker\"}}\n  n16{{\"local_syntax_service\"}}\n  n17{{\"text_stats_service\"}}\n  n18([\"code\"])\n  n19([\"markdown\"])\n  n20([\"song\"])\n  n21[\\\"design_system\"\\]\n  n22>\"motion_system\"]\n  n23[\"responsive_layout\"]\n  n24[\"keyboard_shortcuts\"]\n\n  n1 -->|Offline-first document persistence| n12\n  n2 -->|detailed_statistics| n17\n  n2 -->|rhyme_visualization| n14\n  n2 -->|parts_of_speech_breakdown| n15\n  n2 -.->|analysis_indicator| n11\n  n3 -->|character_counting| n17\n  n3 -->|real_time_highlighting| n15\n  n3 -->|auto_save| n12\n  n3 -.->|[:word_count, :char_count]| n11\n  n3 -.->|highlighting| n4\n  n3 -.->|text_stats| n2\n  n4 -->|text_selection| n3\n  n4 -->|syntax_state| n16\n  n4 -.->|formatting_commands| n3\n  n5 -.->|panel_state| n4\n  n5 -.->|drawer_state| n2\n  n6 -->|visual_feedback| n10\n  n6 -.->|theme_list| n9\n  n7 -->|document_storage| n13\n  n7 -->|offline_fallback| n12\n  n7 -.->|active_document| n3\n  n7 -.->|document_title| n11\n  n8 -->|color_tokens| n21\n  n8 -.->|css_custom_properties| n3\n  n8 -.->|theme_indicator| n11\n  n9 -->|custom_themes| n8\n  n9 -->|preset_themes| n21\n  n9 -.->|active_theme| n3\n  n9 -.->|selected_theme| n8\n  n10 -.->|deletion_state| n9\n  n11 -->|live_counts| n17\n  n11 -->|current_mode| n3\n  n11 -.->|highlighting_state| n4\n  n11 -.->|theme_state| n9\n  n12 -.->|save_indicator| n3\n  n13 -->|offline_fallback| n12\n  n13 -.->|project_tree| n7\n  n13 -.->|sync_status| n11\n  n14 -.->|rhyme_visualization| n2\n  n15 -.->|syntax_coloring| n3\n  n15 -.->|part_of_speech_counts| n4\n  n16 -->|parts_of_speech_overlay| n15\n  n16 -.->|inline_highlighting| n3\n  n17 -.->|[:word_count, :char_count, :reading_time]| n11\n  n17 -.->|detailed_stats| n2\n  n18 -->|line_and_char_counting| n17\n  n18 -.->|[:language_label, :line_count, :char_count]| n11\n  n19 -->|markdown_parsing| n16\n  n19 -->|parts_of_speech_overlay| n15\n  n19 -.->|[:word_count, :format_buttons]| n11\n  n19 -.->|markdown_highlighting| n4\n  n20 -->|[:syllable_counting, :rhyme_detection]| n14\n  n20 -->|word_counting| n17\n  n20 -.->|[:word_count, :line_count]| n11\n  n20 -.->|[:rhyme_scheme, :syllable_map]| n2\n  n21 -.->|editor_colors| n3\n  n21 -.->|toolbar_colors| n11\n  n21 -.->|theme_previews| n9\n  n22 -.->|gesture_spring| n5\n  n22 -.->|lid_animation| n10\n  n22 -.->|fold_animation| n4\n  n23 -.->|editor_width| n3\n  n23 -.->|toolbar_layout| n11\n  n23 -.->|panel_position| n4\n\n  style n1 fill:#4ecdc4,stroke:#333,color:#000\n  style n2 fill:#45b7d1,stroke:#333,color:#000\n  style n3 fill:#ff6b6b,stroke:#333,color:#fff\n  style n4 fill:#45b7d1,stroke:#333,color:#000\n  style n5 fill:#45b7d1,stroke:#333,color:#000\n  style n6 fill:#45b7d1,stroke:#333,color:#000\n  style n7 fill:#45b7d1,stroke:#333,color:#000\n  style n8 fill:#45b7d1,stroke:#333,color:#000\n  style n9 fill:#45b7d1,stroke:#333,color:#000\n  style n10 fill:#45b7d1,stroke:#333,color:#000\n  style n11 fill:#45b7d1,stroke:#333,color:#000\n  style n12 fill:#96ceb4,stroke:#333,color:#000\n  style n13 fill:#96ceb4,stroke:#333,color:#000\n  style n14 fill:#96ceb4,stroke:#333,color:#000\n  style n15 fill:#96ceb4,stroke:#333,color:#000\n  style n16 fill:#96ceb4,stroke:#333,color:#000\n  style n17 fill:#96ceb4,stroke:#333,color:#000\n  style n18 fill:#ff6b6b,stroke:#333,color:#fff\n  style n19 fill:#ff6b6b,stroke:#333,color:#fff\n  style n20 fill:#ff6b6b,stroke:#333,color:#fff\n  style n21 fill:#dda0dd,stroke:#333,color:#000\n  style n22 fill:#98d8c8,stroke:#333,color:#000\n  style n23 fill:#f7dc6f,stroke:#333,color:#000\n  style n24 fill:#f7dc6f,stroke:#333,color:#000"
+  },
+  "theme_presets": {
+    "classic": {
+      "bg": "#FDFBF7",
+      "text": "#1a1a1a",
+      "accent": "#2563EB"
+    },
+    "blueprint": {
+      "bg": "#1e293b",
+      "text": "#e2e8f0",
+      "accent": "#38bdf8"
+    },
+    "midnight": {
+      "bg": "#0f172a",
+      "text": "#f1f5f9",
+      "accent": "#818cf8"
+    },
+    "paper": {
+      "bg": "#faf9f6",
+      "text": "#374151",
+      "accent": "#059669"
+    },
+    "sepia": {
+      "bg": "#f5f0e8",
+      "text": "#44403c",
+      "accent": "#b45309"
+    },
+    "terminal": {
+      "bg": "#0a0a0a",
+      "text": "#00ff41",
+      "accent": "#00ff41"
+    },
+    "ocean": {
+      "bg": "#0c1222",
+      "text": "#a5b4fc",
+      "accent": "#6366f1"
+    },
+    "forest": {
+      "bg": "#0f1a0f",
+      "text": "#86efac",
+      "accent": "#22c55e"
+    },
+    "flexoki": {
+      "bg": "#FFFCF0",
+      "text": "#100F0F",
+      "accent": "#205EA6"
+    }
+  }
+}

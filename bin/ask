@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/clean_writer"
+
+question = ARGV.join(" ")
+if question.empty?
+  puts "Usage: ruby -Ilib bin/ask 'what happens when you type in typewriter mode?'"
+  puts ""
+  puts "Question types:"
+  puts "  what happens when...   — traces behavior chains and downstream effects"
+  puts "  how does ... work?     — shows dependencies, features, and mechanisms"
+  puts "  where is ...?          — locates files and components"
+  puts "  what breaks if ...?    — blast radius analysis"
+  puts "  what uses ...?         — reverse dependency lookup"
+  puts "  can I ...?             — capability and constraint check"
+  puts "  why does ...?          — purpose and design rationale"
+  puts "  what is ...?           — full definition overview"
+  exit 1
+end
+
+result = CleanWriter.ask(question)
+puts result[:answer]

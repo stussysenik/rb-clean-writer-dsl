@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/clean_writer"
+
+name = ARGV.first
+if name.nil? || name.empty?
+  puts "Usage: ruby -Ilib bin/blast_radius ThemeCustomizer"
+  exit 1
+end
+
+result = CleanWriter.blast_radius(name)
+formatter = CleanWriter::Formatters::Terminal.new(nil)
+puts formatter.render_blast_radius(result)

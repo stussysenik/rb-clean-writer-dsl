@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/clean_writer"
+
+question = ARGV.join(" ")
+if question.empty?
+  puts "Usage: ruby -Ilib bin/query 'what handles rhyme detection?'"
+  exit 1
+end
+
+results = CleanWriter.query(question)
+formatter = CleanWriter::Formatters::Terminal.new(nil)
+puts formatter.render_query(results)

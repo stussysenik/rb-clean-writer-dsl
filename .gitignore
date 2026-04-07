@@ -1,0 +1,6 @@
+vendor/
+.bundle/
+*.gem
+Gemfile.lock
+.env*
+node_modules/

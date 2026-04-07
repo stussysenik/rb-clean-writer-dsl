@@ -1,0 +1,232 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Exports the entire DSL state as a single JSON file for the web frontend.
+# Usage: ruby -Ilib bin/export > data/brain.json
+
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "clean_writer"
+require "json"
+
+CleanWriter.load_system
+
+registry = CleanWriter.registry
+graph = CleanWriter::Graph.new(registry)
+
+# ── Serialization Helpers ─────────────────────────────────
+
+def serialize_block_capture(bc)
+  return bc.to_s unless bc.respond_to?(:to_h)
+  bc.to_h.transform_values do |v|
+    if v.respond_to?(:to_h) && v.class.name&.include?("BlockCapture")
+      serialize_block_capture(v)
+    else
+      serialize_value(v)
+    end
+  end
+rescue
+  bc.to_s
+end
+
+def serialize_value(v)
+  case v
+  when Symbol then v.to_s
+  when Array then v.map { |i| serialize_value(i) }
+  when Hash then v.transform_keys(&:to_s).transform_values { |val| serialize_value(val) }
+  else v
+  end
+end
+
+def serialize_constraint(c)
+  {
+    name: c.name.to_s,
+    rules: c.rules.transform_keys(&:to_s).transform_values { |v| serialize_value(v) }
+  }
+end
+
+def serialize_ui_behavior(ub)
+  return nil unless ub
+  ub.rules.transform_keys(&:to_s).transform_values { |v| serialize_value(v) }
+end
+
+def serialize_metadata(meta)
+  meta.each_with_object({}) do |(k, v), h|
+    key = k.to_s
+    h[key] = if v.respond_to?(:to_h) && v.respond_to?(:_data)
+               serialize_block_capture(v)
+             elsif v.is_a?(Array)
+               v.map { |item|
+                 if item.is_a?(Hash)
+                   item.transform_keys(&:to_s).transform_values { |val| serialize_value(val) }
+                 else
+                   serialize_value(item)
+                 end
+               }
+             elsif v.is_a?(Hash)
+               v.transform_keys(&:to_s).transform_values { |val| serialize_value(val) }
+             else
+               serialize_value(v)
+             end
+  end
+end
+
+def type_label(definition)
+  case definition
+  when Class
+    if definition < CleanWriter::DSL::Mode then "mode"
+    elsif definition < CleanWriter::DSL::Component then "component"
+    elsif definition < CleanWriter::DSL::Service then "service"
+    elsif definition < CleanWriter::DSL::Store then "store"
+    elsif definition < CleanWriter::DSL::Theme then "theme"
+    elsif definition < CleanWriter::DSL::Motion then "motion"
+    elsif definition < CleanWriter::DSL::Layout then "layout"
+    elsif definition < CleanWriter::DSL::System then "system"
+    else "unknown"
+    end
+  when CleanWriter::DSL::Concern then "concern"
+  else "unknown"
+  end
+end
+
+def serialize_definition(defn)
+  result = {
+    name: defn.name.to_s,
+    type: type_label(defn),
+    purpose: defn.respond_to?(:_purpose) ? defn._purpose : nil,
+    file: defn.respond_to?(:_file) ? defn._file : nil,
+    dependencies: defn.respond_to?(:_dependencies) ? defn._dependencies.uniq.map { |d|
+      { target: d[:target].to_s, for: d[:for]&.to_s }.compact
+    } : [],
+    touches: defn.respond_to?(:_touches) ? defn._touches.uniq.map { |t|
+      {
+        target: t[:target].to_s,
+        updates: serialize_value(t[:updates])
+      }.compact
+    } : [],
+    constraints: defn.respond_to?(:_constraints) ? defn._constraints.map { |c|
+      serialize_constraint(c)
+    } : [],
+    notes: defn.respond_to?(:_notes) ? defn._notes : [],
+    ui_behavior: defn.respond_to?(:_ui_behavior_block) ? serialize_ui_behavior(defn._ui_behavior_block) : nil,
+    metadata: defn.respond_to?(:_metadata) ? serialize_metadata(defn._metadata) : {},
+    searchable_text: defn.searchable_text
+  }
+
+  # Type-specific fields
+  if defn.respond_to?(:_mode_type)
+    result[:mode_type] = defn._mode_type&.to_s
+  end
+
+  if defn.respond_to?(:_features) && defn._features.is_a?(Hash)
+    result[:features] = defn._features.transform_keys(&:to_s).transform_values { |v|
+      v.respond_to?(:to_h) && v.respond_to?(:_data) ? serialize_block_capture(v) : serialize_value(v)
+    }
+  end
+
+  if defn.respond_to?(:_children) && defn._children.is_a?(Array)
+    result[:children] = defn._children.map(&:to_s)
+  end
+
+  if defn.respond_to?(:_props) && defn._props.is_a?(Array)
+    result[:props] = defn._props.map { |p| serialize_value(p) }
+  end
+
+  if defn.respond_to?(:_emits) && defn._emits.is_a?(Array)
+    result[:emits] = defn._emits.map { |e| serialize_value(e) }
+  end
+
+  if defn.respond_to?(:_inputs) && defn._inputs.is_a?(Array)
+    result[:inputs] = defn._inputs.map { |i| serialize_value(i) }
+  end
+
+  if defn.respond_to?(:_outputs) && defn._outputs.is_a?(Array)
+    result[:outputs] = defn._outputs.map { |o| serialize_value(o) }
+  end
+
+  if defn.respond_to?(:_runs_in)
+    result[:runs_in] = defn._runs_in&.to_s
+  end
+
+  if defn.respond_to?(:_presets) && defn._presets.is_a?(Hash)
+    result[:presets] = defn._presets.transform_keys(&:to_s).transform_values { |v| serialize_value(v) }
+  end
+
+  if defn.respond_to?(:_timings) && defn._timings.is_a?(Hash)
+    result[:timings] = defn._timings.transform_keys(&:to_s)
+  end
+
+  if defn.respond_to?(:_easings) && defn._easings.is_a?(Hash)
+    result[:easings] = defn._easings.transform_keys(&:to_s)
+  end
+
+  if defn.respond_to?(:_animations) && defn._animations.is_a?(Hash)
+    result[:animations] = defn._animations.transform_keys(&:to_s).transform_values { |v|
+      v.respond_to?(:to_h) && v.respond_to?(:_data) ? serialize_block_capture(v) : serialize_value(v)
+    }
+  end
+
+  if defn.respond_to?(:_breakpoints) && defn._breakpoints.is_a?(Hash)
+    result[:breakpoints] = defn._breakpoints.transform_keys(&:to_s).transform_values { |v| serialize_value(v) }
+  end
+
+  if defn.respond_to?(:_colors) && defn._colors.is_a?(Hash)
+    result[:colors] = defn._colors.transform_keys(&:to_s).transform_values { |v|
+      v.is_a?(Hash) ? v.transform_keys(&:to_s) : v
+    }
+  end
+
+  if defn.respond_to?(:_typography_config) && defn._typography_config.is_a?(Hash)
+    result[:typography] = defn._typography_config.transform_keys(&:to_s).transform_values { |v|
+      v.is_a?(Hash) ? v.transform_keys(&:to_s) : serialize_value(v)
+    }
+  end
+
+  if defn.respond_to?(:_spacing_config) && defn._spacing_config.is_a?(Hash)
+    result[:spacing] = defn._spacing_config.transform_keys(&:to_s).transform_values { |v| serialize_value(v) }
+  end
+
+  result.compact
+end
+
+# ── Build the export ─────────────────────────────────────
+
+definitions = {}
+registry.all_flat.each do |_key, defn|
+  definitions[defn.name.to_s] = serialize_definition(defn)
+end
+
+# Deduplicate edges (caused by `load` re-evaluation)
+edges = graph.edges.map { |e|
+  {
+    from: e[:from].to_s,
+    to: e[:to].to_s,
+    type: e[:type].to_s,
+    label: e[:label].is_a?(Array) ? e[:label].map(&:to_s).join(", ") : e[:label]&.to_s
+  }
+}.uniq
+
+nodes = graph.nodes.map { |n|
+  { name: n[:name].to_s, type: n[:type].to_s }
+}
+
+# Extract theme presets from the design system
+theme_presets = {}
+if registry.themes[:design_system]
+  registry.themes[:design_system]._presets.each do |name, opts|
+    theme_presets[name.to_s] = opts.transform_keys(&:to_s)
+  end
+end
+
+export = {
+  generated_at: Time.now.strftime("%Y-%m-%dT%H:%M:%S%z"),
+  stats: registry.stats.transform_keys(&:to_s).transform_values(&:to_i),
+  definitions: definitions,
+  graph: {
+    nodes: nodes,
+    edges: edges,
+    mermaid: graph.to_mermaid
+  },
+  theme_presets: theme_presets
+}
+
+puts JSON.pretty_generate(export)

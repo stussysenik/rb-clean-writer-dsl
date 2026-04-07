@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/clean_writer"
+
+format = ARGV.include?("--format") ? ARGV[ARGV.index("--format") + 1] : "terminal"
+
+graph = CleanWriter.graph
+
+case format
+when "mermaid"
+  puts graph.to_mermaid
+when "json"
+  puts graph.to_json
+else
+  puts graph.to_terminal
+end
