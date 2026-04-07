@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>brain — clean-writer DSL</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #818cf8;
+      --accent-dim: #6366f1;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+      --blue: #38bdf8;
+      --font: system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      --space-xs: 8px;
+      --space-sm: 13px;
+      --space-md: 21px;
+      --space-lg: 34px;
+      --space-xl: 55px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────── */
+    header {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    header h1 span { color: var(--accent); }
+
+    .stats {
+      display: flex;
+      gap: var(--space-sm);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Tabs ───────────────────────── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab {
+      flex: 1;
+      padding: var(--space-xs) var(--space-sm);
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.875rem;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      background: none;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      font-family: var(--font);
+    }
+
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Chat Panel ─────────────────── */
+    .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .panel.active { display: flex; }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent-dim);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.brain {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.brain pre {
+      background: var(--bg);
+      padding: var(--space-xs);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      margin: var(--space-xs) 0;
+    }
+
+    .msg.brain code {
+      font-family: var(--mono);
+      background: var(--bg);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.85em;
+    }
+
+    .msg.brain h2 { font-size: 1rem; color: var(--accent); margin-bottom: var(--space-xs); }
+    .msg.brain h3 { font-size: 0.9rem; color: var(--blue); margin: var(--space-xs) 0; }
+    .msg.brain strong { color: var(--green); }
+    .msg.brain em { color: var(--orange); }
+
+    .msg .sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: var(--space-xs);
+    }
+
+    .source-chip {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      background: var(--bg);
+      transition: all 0.15s;
+      font-family: var(--font);
+    }
+
+    .source-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .welcome {
+      text-align: center;
+      color: var(--muted);
+      padding: var(--space-xl) var(--space-md);
+    }
+
+    .welcome h2 { color: var(--text); margin-bottom: var(--space-sm); font-size: 1.25rem; }
+    .welcome p { margin-bottom: var(--space-md); }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      justify-content: center;
+    }
+
+    .example-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.15s;
+      font-family: var(--font);
+    }
+
+    .example-btn:hover { border-color: var(--accent); }
+
+    /* ── Input Bar ──────────────────── */
+    .input-bar {
+      padding: var(--space-sm) var(--space-md);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: var(--space-xs);
+      flex-shrink: 0;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: var(--space-sm) var(--space-md);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: var(--font);
+      outline: none;
+      min-height: 44px;
+    }
+
+    .input-bar input:focus { border-color: var(--accent); }
+    .input-bar input::placeholder { color: var(--muted); }
+
+    .input-bar button {
+      background: var(--accent-dim);
+      border: none;
+      color: white;
+      padding: 0 var(--space-md);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: var(--font);
+      min-height: 44px;
+      min-width: 44px;
+      transition: background 0.15s;
+    }
+
+    .input-bar button:hover { background: var(--accent); }
+
+    /* ── Graph Panel ────────────────── */
+    #graph-content {
+      flex: 1;
+      overflow: auto;
+      padding: var(--space-md);
+    }
+
+    #graph-content pre {
+      background: var(--surface);
+      padding: var(--space-md);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* ── Explore Panel ──────────────── */
+    #explore-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-md);
+    }
+
+    .type-group { margin-bottom: var(--space-lg); }
+
+    .type-group h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: var(--space-xs);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .def-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: var(--space-sm) var(--space-md);
+      margin-bottom: var(--space-xs);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .def-card:hover { border-color: var(--accent); }
+
+    .def-card .name { font-weight: 600; color: var(--green); }
+    .def-card .purpose { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .def-card .file { font-size: 0.7rem; color: var(--blue); font-family: var(--mono); }
+
+    /* ── API Docs Panel ─────────────── */
+    #api-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-md);
+      font-size: 0.85rem;
+      line-height: 1.7;
+    }
+
+    #api-content h2 { color: var(--accent); margin: var(--space-md) 0 var(--space-xs); }
+    #api-content h3 { color: var(--green); margin: var(--space-sm) 0 var(--space-xs); }
+
+    #api-content pre {
+      background: var(--surface);
+      padding: var(--space-sm);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      margin: var(--space-xs) 0 var(--space-sm);
+    }
+
+    #api-content code {
+      font-family: var(--mono);
+      background: var(--surface);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* ── Responsive ─────────────────── */
+    @media (max-width: 640px) {
+      .stats { display: none; }
+      .msg { max-width: 92%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>brain</span> clean-writer DSL</h1>
+    <div class="stats">
+      <span class="stat-pill"><%= @stats[:modes] %> modes</span>
+      <span class="stat-pill"><%= @stats[:components] %> components</span>
+      <span class="stat-pill"><%= @stats[:services] %> services</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="chat">Chat</button>
+    <button class="tab" data-panel="graph">Graph</button>
+    <button class="tab" data-panel="explore">Explore</button>
+    <button class="tab" data-panel="api">API</button>
+  </div>
+
+  <!-- Chat Panel -->
+  <div id="chat" class="panel active">
+    <div id="chat-messages">
+      <div class="welcome">
+        <h2>Ask me anything about clean-writer</h2>
+        <p>I know every component, service, mode, and dependency.</p>
+        <div class="examples">
+          <button class="example-btn" onclick="askQuestion('what handles rhyme detection?')">what handles rhyme detection?</button>
+          <button class="example-btn" onclick="askQuestion('what breaks if I touch ThemeCustomizer?')">what breaks if I touch ThemeCustomizer?</button>
+          <button class="example-btn" onclick="askQuestion('how does typewriter mode work?')">how does typewriter mode work?</button>
+          <button class="example-btn" onclick="askQuestion('where is the syntax worker?')">where is the syntax worker?</button>
+          <button class="example-btn" onclick="askQuestion('why is backspace disabled?')">why is backspace disabled?</button>
+          <button class="example-btn" onclick="askQuestion('what uses the CMU dictionary?')">what uses the CMU dictionary?</button>
+        </div>
+      </div>
+    </div>
+    <div class="input-bar">
+      <input type="text" id="chat-input" placeholder="Ask about clean-writer..." autocomplete="off">
+      <button onclick="submitQuestion()">Ask</button>
+    </div>
+  </div>
+
+  <!-- Graph Panel -->
+  <div id="graph" class="panel">
+    <div id="graph-content"><p style="color:var(--muted);padding:var(--space-md);">Loading graph...</p></div>
+  </div>
+
+  <!-- Explore Panel -->
+  <div id="explore" class="panel">
+    <div id="explore-content"><p style="color:var(--muted);padding:var(--space-md);">Loading definitions...</p></div>
+  </div>
+
+  <!-- API Docs Panel -->
+  <div id="api" class="panel">
+    <div id="api-content">
+      <h2>Agent API</h2>
+      <p>All endpoints return JSON. Base URL: <code>/api</code></p>
+
+      <h3>POST /api/ask</h3>
+      <p>Natural language question answering with 8 intent classifiers.</p>
+      <pre>curl -X POST /api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"q": "what handles rhyme detection?"}'</pre>
+
+      <h3>POST /api/query</h3>
+      <p>Keyword search with weighted scoring.</p>
+      <pre>curl -X POST /api/query \
+  -H "Content-Type: application/json" \
+  -d '{"q": "NLP syntax highlighting"}'</pre>
+
+      <h3>GET /api/blast/:name</h3>
+      <p>Dependency blast radius analysis.</p>
+      <pre>curl /api/blast/ThemeCustomizer</pre>
+
+      <h3>GET /api/graph</h3>
+      <p>Full dependency graph. Formats: <code>json</code>, <code>mermaid</code>, <code>terminal</code></p>
+      <pre>curl /api/graph?format=mermaid</pre>
+
+      <h3>GET /api/definitions</h3>
+      <p>List all definitions with stats.</p>
+      <pre>curl /api/definitions</pre>
+
+      <h3>GET /api/definition/:name</h3>
+      <p>Full detail for a single definition.</p>
+      <pre>curl /api/definition/typewriter</pre>
+
+      <h3>GET /api/stats</h3>
+      <p>Registry counts by type.</p>
+      <pre>curl /api/stats</pre>
+    </div>
+  </div>
+
+  <script>
+    // ── Tabs ──────────────────────────
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.panel).classList.add('active');
+
+        if (tab.dataset.panel === 'graph' && !graphLoaded) loadGraph();
+        if (tab.dataset.panel === 'explore' && !exploreLoaded) loadExplore();
+      });
+    });
+
+    // ── Chat ──────────────────────────
+    const input = document.getElementById('chat-input');
+    const messages = document.getElementById('chat-messages');
+    let hasAsked = false;
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitQuestion(); }
+    });
+
+    function askQuestion(q) {
+      input.value = q;
+      submitQuestion();
+    }
+
+    function submitQuestion() {
+      const q = input.value.trim();
+      if (!q) return;
+
+      if (!hasAsked) {
+        const welcome = messages.querySelector('.welcome');
+        if (welcome) welcome.remove();
+        hasAsked = true;
+      }
+
+      addMessage(q, 'user');
+      input.value = '';
+      input.focus();
+
+      fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q })
+      })
+      .then(r => r.json())
+      .then(data => {
+        addBrainMessage(data.answer, data.sources || []);
+      })
+      .catch(err => {
+        addMessage('Error: ' + err.message, 'brain');
+      });
+    }
+
+    function addMessage(text, type) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function addBrainMessage(markdown, sources) {
+      const div = document.createElement('div');
+      div.className = 'msg brain';
+      div.innerHTML = renderMarkdown(markdown);
+
+      if (sources.length > 0) {
+        const chips = document.createElement('div');
+        chips.className = 'sources';
+        sources.forEach(s => {
+          const chip = document.createElement('button');
+          chip.className = 'source-chip';
+          chip.textContent = (s.name || s['name']) + ' (' + (s.type || s['type']) + ')';
+          chip.onclick = () => {
+            input.value = 'what is ' + (s.name || s['name']) + '?';
+            submitQuestion();
+          };
+          chips.appendChild(chip);
+        });
+        div.appendChild(chips);
+      }
+
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderMarkdown(text) {
+      if (!text) return '';
+      return text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/^  > (.+)$/gm, '<blockquote style="color:var(--muted);border-left:2px solid var(--border);padding-left:var(--space-xs);margin:4px 0;">$1</blockquote>')
+        .replace(/^  - (.+)$/gm, '<div style="padding-left:var(--space-md);">- $1</div>')
+        .replace(/^- (.+)$/gm, '<div>- $1</div>')
+        .replace(/\n\n/g, '<br><br>')
+        .replace(/\n/g, '<br>');
+    }
+
+    // ── Graph ─────────────────────────
+    let graphLoaded = false;
+
+    function loadGraph() {
+      fetch('/api/graph?format=terminal')
+        .then(r => r.text())
+        .then(text => {
+          document.getElementById('graph-content').innerHTML = '<pre>' + text.replace(/</g, '&lt;') + '</pre>';
+          graphLoaded = true;
+        });
+    }
+
+    // ── Explore ───────────────────────
+    let exploreLoaded = false;
+
+    function loadExplore() {
+      fetch('/api/definitions')
+        .then(r => r.json())
+        .then(data => {
+          const groups = {};
+          data.definitions.forEach(d => {
+            if (!groups[d.type]) groups[d.type] = [];
+            groups[d.type].push(d);
+          });
+
+          const typeOrder = ['system', 'mode', 'component', 'service', 'theme', 'motion', 'layout'];
+          let html = '';
+          typeOrder.forEach(type => {
+            const defs = groups[type];
+            if (!defs) return;
+            html += '<div class="type-group"><h3>' + type + 's (' + defs.length + ')</h3>';
+            defs.forEach(d => {
+              html += '<div class="def-card" onclick="askQuestion(\'what is ' + d.name + '?\')">';
+              html += '<div class="name">' + d.name + '</div>';
+              if (d.purpose) html += '<div class="purpose">' + d.purpose + '</div>';
+              if (d.file) html += '<div class="file">' + d.file + '</div>';
+              html += '</div>';
+            });
+            html += '</div>';
+          });
+
+          document.getElementById('explore-content').innerHTML = html;
+          exploreLoaded = true;
+        });
+    }
+  </script>
+</body>
+</html>
